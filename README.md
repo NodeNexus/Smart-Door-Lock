@@ -1,64 +1,68 @@
-# Smart Door Lock with RFID 🏠
+# RFID door lock
 
-An automated access control system utilizing an ESP32, an MFRC522 RFID module, and a Servo motor to manage door locking and unlocking, featuring a local web monitor for access logs.
+Tap a known card and the latch opens for five seconds. Every scan shows up on a live page.
 
-## Overview
+**[Try it in your browser](https://nodenexus.github.io/Smart-Door-Lock/)**
 
-This project implements a secure, electronic door lock that grants access only upon presenting an authorized RFID tag. The system uses a servo motor as the locking mechanism and provides immediate feedback through an integrated buzzer. The ESP32 hosts a web server to allow users to remotely monitor the door's state and review the history of access attempts.
+[![RFID door lock, shown in its browser demo](https://nodenexus.github.io/Smart-Door-Lock/preview.png)](https://nodenexus.github.io/Smart-Door-Lock/)
 
-## Features
+## What it does
 
-* **RFID Access Control:** Reads 13.56MHz RFID tags (MIFARE) and verifies against a pre-authorized list.
-* **Actuator Control:** Uses a **Servo Motor** to reliably lock and unlock the door.
-* **Audio Feedback:** A **Buzzer** provides distinct tones for successful access (granted) and failed attempts (denied/alarm).
-* **Access Logging:** Maintains a rolling log of recent access attempts, including UIDs and results.
-* **Web Monitoring:** A local Wi-Fi web interface displays the current **Door State** and the **Access Log**.
+- Opens a servo latch for known cards and closes it again after five seconds.
+- Pauses for a minute after five wrong cards in a row.
+- Lists the last ten scans with name, time and result.
+- Shows the number of an unknown card on the page, ready to copy into the sketch.
+- Keeps working without Wi-Fi. The page is only a window on it and cannot open the door.
 
-## Hardware Requirements
+## Parts
 
-| Component | Quantity | Notes |
-| :--- | :--- | :--- |
-| **ESP32** or **ESP8266** | 1 | Microcontroller with Wi-Fi and multiple GPIOs. |
-| **MFRC522 RFID Module** | 1 | 13.56MHz RFID Reader/Writer. |
-| **Micro Servo Motor (SG90/MG995)** | 1 | Used as the lock mechanism. |
-| **Passive Buzzer Module** | 1 | For audible feedback and alerts. |
-| **RFID Tags/Cards** | Various | At least one authorized tag for testing. |
-| **Jumper Wires** | Various | |
+- ESP32 dev board
+- MFRC522 card reader and 13.56 MHz cards
+- Servo
+- Passive buzzer
 
-## Wiring Diagram
+## Wiring
 
-**1. MFRC522 RFID Module (SPI Connection):**
+| Part | Pin | Board |
+|---|---|---|
+| MFRC522 | SDA (SS) | GPIO21 |
+| MFRC522 | RST | GPIO22 |
+| MFRC522 | SCK | GPIO18 |
+| MFRC522 | MISO | GPIO19 |
+| MFRC522 | MOSI | GPIO23 |
+| Servo | signal | GPIO13 |
+| Buzzer | + | GPIO27 |
 
-| MFRC522 Pin | ESP32 Pin | Notes |
-| :--- | :--- | :--- |
-| **VCC** | **3.3V** | The MFRC522 runs on 3.3V logic. |
-| **GND** | **GND** | |
-| **RST** | **GPIO 22** | Reset Pin (`RST_PIN`) |
-| **MISO** | **GPIO 19** | SPI Master In, Slave Out (MISO) |
-| **MOSI** | **GPIO 23** | SPI Master Out, Slave In (MOSI) |
-| **SCK** | **GPIO 18** | SPI Clock (SCK) |
-| **SDA (SS/CS)** | **GPIO 21** | Slave Select (`SS_PIN`) |
+The MFRC522 takes 3.3 V only. Power the servo from 5 V and join the grounds.
 
-**2. Servo Motor:**
-* **VCC** $\rightarrow$ **External 5V** (Recommended for robust operation) or ESP32 5V
-* **GND** $\rightarrow$ **ESP32 GND**
-* **Signal** $\rightarrow$ **ESP32 GPIO 18** (`SERVO_PIN`)
+## Build it
 
-**3. Passive Buzzer:**
-* **VCC** $\rightarrow$ **ESP32 3.3V**
-* **GND** $\rightarrow$ **ESP32 GND**
-* **Signal (IN)** $\rightarrow$ **ESP32 GPIO 19** (`BUZZER_PIN`)
+1. Next to `SmartDoorLock.ino`, copy `secrets.example.h` to `secrets.h` and put your Wi-Fi name and password in it. Git ignores that file.
+2. Open `SmartDoorLock.ino` in the Arduino IDE, choose the board **ESP32 Dev Module** and upload.
+3. Open the Serial Monitor at 115200 baud. It prints the address to open on your phone.
+4. Tap your card with the page open, copy the number it shows into `CARDS` in the sketch, and upload again.
 
-## Software Setup and Installation
+Libraries, from the Arduino Library Manager: ArduinoJson 7.4.3, ESP32Servo 6.0.0, MFRC522 1.4.12.
 
-1.  **Arduino IDE:** Ensure the ESP32 board core is installed.
-2.  **Libraries:**
-    * `WiFi.h`, `WebServer.h`, `SPI.h` (Built-in)
-    * `MFRC522` (Install via Library Manager)
-    * `ESP32Servo` (Install via Library Manager)
-3.  **Configuration:**
-    * Update the `ssid` and `password` variables.
-    * **Crucial Step:** Use the MFRC522 library's example sketch (`DumpInfo`) to find the 4-byte UID of your authorized tags. Replace the placeholder values in the `authorizedUids` array with your actual UIDs.
-    * Adjust `LOCK_POS` and `UNLOCK_POS` to fit your servo/door mechanism.
-4.  **Upload:** Upload the code to the ESP32.
-5.  **Access:** Open the Serial Monitor to find the assigned **IP Address**. Access this IP in a web browser to view the monitoring log.
+## Settings
+
+At the top of `SmartDoorLock.ino`:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `UNLOCK_MS` | 5000 | How long the latch stays open. |
+| `MAX_WRONG`, `LOCKOUT_MS` | 5, 60 s | Wrong cards in a row before scanning pauses. |
+| `LOCKED_ANGLE`, `UNLOCKED_ANGLE` | 0, 90 | Servo positions. |
+
+## Tested
+
+The sketch compiles for the **ESP32 Dev Module** (esp32:esp32 4.0.0), and GitHub compiles it again on every push. The code was rewritten in December 2026 and has not run on a real board since. Check the wiring and try it without a load first.
+
+## Good to know
+
+- Card numbers can be copied with cheap hardware. Use this for a cupboard or a workshop, not as the only lock on a front door.
+- Decide how you get in when the power is out.
+
+## Licence
+
+[MIT](LICENSE)
